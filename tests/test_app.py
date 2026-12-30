@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
@@ -25,28 +26,23 @@ from src.detector import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEMO_IMAGES = PROJECT_ROOT / "data" / "demo_images"
 TEST_IMAGE = (
     PROJECT_ROOT
     / "data"
-    / "potholes"
-    / "test"
-    / "images"
+    / "demo_images"
     / "img-217_jpg.rf.20e267cdb167c43140e67ec9f5328040.jpg"
 )
 IMG_238 = (
     PROJECT_ROOT
     / "data"
-    / "potholes"
-    / "test"
-    / "images"
+    / "demo_images"
     / "img-238_jpg.rf.f146df7999e374dbeaba65f92c518159.jpg"
 )
 IMG_105 = (
     PROJECT_ROOT
     / "data"
-    / "potholes"
-    / "test"
-    / "images"
+    / "demo_images"
     / "img-105_jpg.rf.3fe9dff3d1631e79ecb480ff403bcb86.jpg"
 )
 
@@ -177,9 +173,7 @@ def test_detector_counts_match_saved_evaluation_predictions() -> None:
 
     for image_id in ("img-238", "img-410", "img-179"):
         image = next(
-            (PROJECT_ROOT / "data" / "potholes" / "test" / "images").glob(
-                f"{image_id}_*.jpg"
-            )
+            DEMO_IMAGES.glob(f"{image_id}_*.jpg")
         )
         prediction_file = saved_predictions / f"{image.stem}.txt"
         expected_count = sum(
@@ -230,6 +224,11 @@ def test_cli_default_matches_site_for_img105(tmp_path: Path) -> None:
 
 def test_all_prepared_yolo_labels_are_valid_and_inside_images() -> None:
     dataset_root = PROJECT_ROOT / "data" / "potholes"
+    if not dataset_root.is_dir():
+        pytest.skip(
+            "Prepared dataset data/potholes is not available; skipping YOLO label validation."
+        )
+
     for split in ("train", "valid", "test"):
         image_dir = dataset_root / split / "images"
         label_dir = dataset_root / split / "labels"

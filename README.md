@@ -1,6 +1,6 @@
 # RoadGuard
 
-## وصف المشروع
+## Project overview
 
 RoadGuard detects potholes in road photographs and returns bounding boxes with confidence scores to help road-inspection teams review images. It analyzes the visible road damage; it does not determine where a pothole is located. The project follows the [SDA-AIE-212 project brief](https://github.com/snow10100/sda-aie-212/blob/main/Computer-Vision-Capstone.md); see also [project resources](RESOURCES.md) and the [optional AI prompt](RESOURCES.md#optional-prompt-for-an-ai-agent).
 
@@ -39,6 +39,7 @@ Ten test-split images are copied into `data/demo_images` for the map demo. `data
 - **Name and version** — Ultralytics YOLO26s, fine-tuned for the single `pothole` class. The trained checkpoint is `models/roadguard_best.pt`.
 - **Why we chose it** — A compact object detector returns boxes and confidence scores suitable for image review. The pretrained COCO model has no pothole class, so it cannot answer the project question without fine-tuning. Performance on other road conditions and damage types is not established.
 - **How we used it** — Training starts from the local `yolo26s.pt` checkpoint and writes the best model to `models/roadguard_best.pt`. Ultralytics is distributed under AGPL-3.0; check that license before redistributing or deploying the model.
+- **Trade-off** — The dataset is small and has one class, and training was capped at half an hour. We gained a complete project evaluated on time, but gave up coverage of other damage types and potentially better accuracy on different roads.
 
 ## How to run the project
 
