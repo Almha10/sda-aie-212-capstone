@@ -10,7 +10,8 @@ RoadGuard detects potholes in road photographs and returns bounding boxes with c
 - Sarah Albuqami — [@sarafaissal](https://github.com/sarafaissal)
 - Amal Albsheer — [@amalalbsheer-wo](https://github.com/amalalbsheer-wo)
 - Huda Ayoub — [@hhhaahh44-ship-it](https://github.com/hhhaahh44-ship-it)
-
+## Presentation
+The project presentation summarizes the problem, data, model, results, and demo.
 
 ## Example
 
