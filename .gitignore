@@ -1,0 +1,27 @@
+venv/
+.venv/
+data/potholes/
+data/ne_admin1.geojson
+data/roadguard.db
+data/inspections/
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+dataset_preview_30.html
+yolo26s.pt
+
+# Keep the trained project checkpoint available to Git.
+!models/roadguard_best.pt
+yolo26n.pt
+runs/
+outputs/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+results/examples/manual_08_img-631_jpg.rf.86bcf4f20ded917eb31426fe83043df3.jpg
+results/test_evaluation_started.json

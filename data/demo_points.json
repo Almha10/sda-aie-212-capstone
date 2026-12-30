@@ -1,0 +1,101 @@
+{
+  "dataset": {
+    "name": "Pothole dataset",
+    "creator": "Atikur Rahman Chitholian",
+    "source_url": "https://universe.roboflow.com/brad-dwyer/pothole-voxrl",
+    "license": "ODbL-1.0"
+  },
+  "location_note": "All coordinates are presentation-only placements in Riyadh, not the photographs' GPS locations.",
+  "points": [
+    {
+      "id": "demo-img-238",
+      "image": "img-238_jpg.rf.f146df7999e374dbeaba65f92c518159.jpg",
+      "split": "test",
+      "latitude": 24.7136,
+      "longitude": 46.6753,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-410",
+      "image": "img-410_jpg.rf.5f10f2bbde7900b5348aeaed6116b901.jpg",
+      "split": "test",
+      "latitude": 24.7138,
+      "longitude": 46.735,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-146",
+      "image": "img-146_jpg.rf.61be25b3053a51f622a244980545df2b.jpg",
+      "split": "test",
+      "latitude": 24.755,
+      "longitude": 46.675,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-217",
+      "image": "img-217_jpg.rf.20e267cdb167c43140e67ec9f5328040.jpg",
+      "split": "test",
+      "latitude": 24.66,
+      "longitude": 46.705,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-179",
+      "image": "img-179_jpg.rf.8632eb0d9b75fefe144829e67b75015a.jpg",
+      "split": "test",
+      "latitude": 24.7,
+      "longitude": 46.635,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-196",
+      "image": "img-196_jpg.rf.c1e105382a0bb8d329959cea45173cdf.jpg",
+      "split": "test",
+      "latitude": 24.755,
+      "longitude": 46.735,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-105",
+      "image": "img-105_jpg.rf.3fe9dff3d1631e79ecb480ff403bcb86.jpg",
+      "split": "test",
+      "latitude": 24.685,
+      "longitude": 46.65,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-107",
+      "image": "img-107_jpg.rf.2e40485785f6e5e2efec404301b235c2.jpg",
+      "split": "test",
+      "latitude": 24.68,
+      "longitude": 46.7,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-168",
+      "image": "img-168_jpg.rf.af3590e07b06b43e91fa53990ff94af3.jpg",
+      "split": "test",
+      "latitude": 24.74,
+      "longitude": 46.76,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    },
+    {
+      "id": "demo-img-195",
+      "image": "img-195_jpg.rf.f77a8f4d432a9a89235168ff8e09a650.jpg",
+      "split": "test",
+      "latitude": 24.665,
+      "longitude": 46.75,
+      "source": "demo",
+      "label": "موقع تجريبي للعرض"
+    }
+  ]
+}

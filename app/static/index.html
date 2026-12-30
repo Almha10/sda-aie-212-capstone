@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F7F4">
+  <title>RoadGuard | رصد الحفر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.css">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
+      color: #1F2933;
+      background: #F7F7F4;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --paper: #F7F7F4;
+      --ink: #1F2933;
+      --line: #D8DAD5;
+      --yellow: #F2B705;
+      --red: #D92D20;
+      --error: #755325;
+      --muted: #64707A;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid #1F2933;
+      outline-offset: 3px;
+    }
+    .topbar {
+      height: 54px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { margin: 0; font-size: 1.15rem; line-height: 1; font-weight: 700; }
+    .tabs { display: flex; align-items: stretch; gap: 4px; height: 100%; }
+    .tab {
+      min-width: 88px;
+      padding: 0 14px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      font-weight: 500;
+    }
+    .tab[aria-selected="true"] { border-bottom-color: var(--ink); font-weight: 700; }
+    main { height: calc(100dvh - 54px); min-height: 440px; }
+    .view { display: none; height: 100%; }
+    .view.active { display: block; }
+
+    #map-view {
+      display: none;
+      grid-template-columns: 380px minmax(0, 1fr);
+      direction: rtl;
+      overflow: hidden;
+    }
+    #map-view.active { display: grid; }
+    .map-sidebar {
+      grid-column: 1;
+      grid-row: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .sidebar-head { padding: 18px 18px 12px; border-bottom: 1px solid var(--line); }
+    .sidebar-head h2 { margin: 0 0 7px; font-size: 1.05rem; }
+    .map-summary { margin: 0; color: var(--muted); font-size: .92rem; }
+    .demo-notice {
+      margin-top: 11px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .map-key { display: grid; gap: 5px; margin-top: 9px; color: var(--muted); font-size: .77rem; }
+    .map-key-item { display: flex; align-items: center; gap: 7px; }
+    .map-key-dot { width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; }
+    .map-key-cluster { background: #D92D20; }
+    .map-key-single { background: #F2B705; border: 1px solid #1F2933; }
+    .map-status { min-height: 20px; margin: 9px 0 0; color: var(--muted); font-size: .86rem; }
+    .map-status.error { color: var(--error); }
+    .panel-body { min-height: 0; flex: 1; overflow: auto; }
+    .inspection-list { display: grid; }
+    .map-item {
+      width: 100%;
+      min-height: 92px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      text-align: right;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+    }
+    .map-item:hover, .map-item:focus-visible { background: #EFEFEA; }
+    .map-item img { width: 82px; height: 62px; object-fit: cover; border-radius: 8px; background: #E8E8E2; }
+    .item-title { display: block; margin-bottom: 3px; font-weight: 600; }
+    .item-meta { display: block; color: var(--muted); font-size: .84rem; }
+    .empty-state { padding: 24px 18px; color: var(--muted); }
+    .empty-state p { margin: 0 0 12px; }
+    .map-detail { padding: 16px; }
+    .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .detail-top h3 { margin: 0; font-size: 1rem; }
+    .text-button {
+      border: 0;
+      padding: 5px 0;
+      color: var(--ink);
+      background: transparent;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .detail-image {
+      display: block;
+      width: 100%;
+      max-height: 250px;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ECEDE8;
+    }
+    .detail-image-error { margin: 8px 0; color: var(--error); }
+    .detail-metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin: 12px 0; }
+    .detail-metadata div { font-size: .88rem; }
+    .detail-metadata strong { display: block; margin-top: 2px; }
+    .detections-title { margin: 14px 0 6px; font-size: .93rem; }
+    .confidence-list { margin: 0; padding-right: 20px; font-size: .9rem; }
+    .confidence-list li { margin: 3px 0; }
+    #map {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      background: #E9EAE5;
+    }
+
+    .content-view { overflow: auto; padding: 30px 24px 44px; }
+    .content-wrap { width: min(100%, 1040px); margin: 0 auto; }
+    .content-wrap > h2 { margin: 0 0 8px; font-size: 1.45rem; }
+    .intro { margin: 0 0 22px; color: var(--muted); }
+    .drop-zone {
+      min-height: 170px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px dashed #8B9294;
+      border-radius: 8px;
+      background: #FBFBF9;
+      text-align: center;
+      cursor: pointer;
+    }
+    .drop-zone.dragging { border-color: var(--ink); background: #EFEFEA; }
+    .drop-zone strong { font-weight: 600; }
+    .drop-zone span, .help { color: var(--muted); font-size: .9rem; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .drop-zone:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .primary-button, .secondary-button {
+      min-height: 42px;
+      padding: 9px 16px;
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .primary-button { background: var(--yellow); color: var(--ink); }
+    .primary-button:hover:not(:disabled) { background: #E0A900; }
+    .secondary-button { background: transparent; color: var(--ink); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .inspection-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .inspection-status { min-height: 24px; margin: 12px 0; }
+    .inspection-status.error { color: var(--error); }
+    .inspection-result { margin-top: 24px; }
+    .result-sentence { margin: 0 0 14px; font-size: 1.2rem; font-weight: 700; }
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .comparison figure { min-width: 0; margin: 0; }
+    .comparison figcaption { margin-bottom: 7px; font-weight: 600; }
+    .comparison img {
+      width: 100%;
+      height: min(48vh, 430px);
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ECEDE8;
+    }
+    .demo-help { margin: 10px 0 0; color: var(--muted); font-size: .88rem; }
+
+    .performance-lead { max-width: 760px; margin: 0 0 22px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 700; line-height: 1.6; }
+    .metric-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .metric { min-width: 0; padding: 16px 14px; }
+    .metric + .metric { border-right: 1px solid var(--line); }
+    .metric h3 { margin: 0 0 5px; font-size: .96rem; }
+    .metric strong { display: block; font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+    .metric p { min-height: 40px; margin: 5px 0 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+    .confusion-section { margin-top: 22px; }
+    .confusion-section h3 { margin: 0 0 8px; font-size: 1rem; }
+    .confusion-table { width: 100%; max-width: 620px; border-collapse: collapse; text-align: right; }
+    .confusion-table th, .confusion-table td { padding: 8px 10px; border: 1px solid var(--line); }
+    .confusion-table th { background: #EFEFEA; font-weight: 600; }
+    .matrix-note { margin: 7px 0 0; color: var(--muted); font-size: .84rem; }
+    .color-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: .88rem; }
+    .key-item { display: inline-flex; align-items: center; gap: 7px; }
+    .key-swatch { width: 12px; height: 12px; border-radius: 2px; }
+    .key-answer { background: #16803C; }
+    .key-prediction { background: #D92D20; }
+    .examples-heading { margin: 28px 0 12px; font-size: 1.12rem; }
+    .examples-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .example { min-width: 0; }
+    .example h3 { margin: 0 0 7px; font-size: .98rem; }
+    .example img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #ECEDE8; }
+    .image-unavailable { min-height: 120px; aspect-ratio: 4 / 3; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: #ECEDE8; }
+    .image-unavailable[hidden] { display: none; }
+    .example p { margin: 7px 0 0; color: var(--muted); font-size: .88rem; }
+    .limits { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .limits h3 { margin: 0 0 7px; }
+    .limits p { max-width: 800px; margin: 0; color: var(--muted); line-height: 1.7; }
+    .loading { color: var(--muted); }
+
+    @media (max-width: 760px) {
+      .topbar { height: 52px; padding: 0 10px; gap: 8px; }
+      .brand { font-size: 1rem; }
+      .tabs { gap: 0; }
+      .tab { min-width: 0; padding: 0 9px; font-size: .87rem; }
+      main { height: auto; min-height: calc(100dvh - 52px); }
+      #map-view.active { min-height: calc(100dvh - 52px); height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 48dvh) minmax(280px, auto); overflow: visible; }
+      #map { grid-column: 1; grid-row: 1; min-height: 280px; }
+      .map-sidebar { grid-column: 1; grid-row: 2; min-height: 280px; border-left: 0; border-top: 1px solid var(--line); }
+      .panel-body { overflow: visible; }
+      .content-view { min-height: calc(100dvh - 52px); padding: 22px 14px 36px; }
+      .comparison { grid-template-columns: 1fr; }
+      .comparison img { height: 36vh; }
+      .examples-grid { grid-template-columns: 1fr 1fr; }
+      .example:last-child { grid-column: 1 / -1; max-width: 520px; }
+    }
+    @media (max-width: 480px) {
+      .topbar { padding: 0 7px; }
+      .tab { padding: 0 7px; font-size: .8rem; }
+      .brand { font-size: .92rem; }
+      .metric-row { grid-template-columns: 1fr 1fr; }
+      .metric:nth-child(3) { border-right: 0; border-top: 1px solid var(--line); }
+      .metric:nth-child(4) { border-top: 1px solid var(--line); }
+      .examples-grid { grid-template-columns: 1fr; }
+      .example:last-child { grid-column: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">RoadGuard</h1>
+    <nav class="tabs" role="tablist" aria-label="أقسام RoadGuard">
+      <button class="tab" id="tab-map" type="button" role="tab" aria-selected="true" aria-controls="map-view" tabindex="0">الخريطة</button>
+      <button class="tab" id="tab-inspection" type="button" role="tab" aria-selected="false" aria-controls="inspection-view" tabindex="-1">فحص صورة</button>
+      <button class="tab" id="tab-performance" type="button" role="tab" aria-selected="false" aria-controls="performance-view" tabindex="-1">أداء النموذج</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="map-view" class="view active" role="tabpanel" aria-labelledby="tab-map">
+      <aside class="map-sidebar" aria-label="صور الفحوصات على الخريطة">
+        <div class="sidebar-head">
+          <h2>منطقة الرياض</h2>
+          <p id="map-summary" class="map-summary">جارٍ تحميل الصور…</p>
+          <div class="demo-notice">مواقع تجريبية للعرض</div>
+          <div class="map-key" aria-label="مفتاح الخريطة">
+            <span class="map-key-item"><span class="map-key-dot map-key-cluster" aria-hidden="true"></span>الحمراء: صور متقاربة؛ الرقم عدد الصور</span>
+            <span class="map-key-item"><span class="map-key-dot map-key-single" aria-hidden="true"></span>الصفراء: صورة واحدة؛ الرقم عدد الحفر</span>
+          </div>
+          <p id="map-status" class="map-status" role="status" aria-live="polite">جارٍ تحميل الخريطة…</p>
+        </div>
+        <div class="panel-body">
+          <div id="map-list-view">
+            <div id="inspection-list" class="inspection-list"></div>
+            <div id="map-empty" class="empty-state" hidden>
+              <p>لا توجد صور ذات مواقع مسجلة على الخريطة بعد.</p>
+              <button id="empty-inspect-button" class="secondary-button" type="button">افحص صورة</button>
+            </div>
+          </div>
+          <article id="map-detail-view" class="map-detail" hidden>
+            <div class="detail-top">
+              <button id="back-to-list" class="text-button" type="button">رجوع إلى القائمة</button>
+              <h3 id="detail-heading">تفاصيل الصورة</h3>
+            </div>
+            <img id="detail-image" class="detail-image" alt="الصورة المحللة مع مربعات الحفر">
+            <p id="detail-image-error" class="detail-image-error" hidden>تعذر تحميل الصورة، لكن تفاصيل الفحص ما زالت متاحة.</p>
+            <div class="inspection-actions">
+              <button id="toggle-detail-image" class="secondary-button" type="button">عرض الأصلية</button>
+            </div>
+            <div class="detail-metadata">
+              <div>عدد الحفر<strong id="detail-count">—</strong></div>
+              <div>أعلى ثقة<strong id="detail-highest-confidence">—</strong></div>
+              <div>التاريخ<strong id="detail-date">—</strong></div>
+              <div>المصدر<strong id="detail-source">—</strong></div>
+            </div>
+            <h4 class="detections-title">ثقة كل حفرة</h4>
+            <ul id="detail-detections" class="confidence-list"></ul>
+          </article>
+        </div>
+      </aside>
+      <div id="map" aria-label="خريطة تفاعلية لمنطقة الرياض"></div>
+    </section>
+
+    <section id="inspection-view" class="view content-view" role="tabpanel" aria-labelledby="tab-inspection" hidden>
+      <div class="content-wrap">
+        <h2>فحص صورة</h2>
+        <p class="intro">ارفع صورة JPG أو PNG حتى 10 MB لتحليل الحفر.</p>
+        <label id="drop-zone" class="drop-zone" for="image-file" tabindex="0">
+          <strong id="drop-title">اسحب الصورة إلى هنا أو اخترها</strong>
+          <span id="drop-help">يمكنك استخدام لوحة المفاتيح لاختيار الملف.</span>
+          <input id="image-file" class="sr-only" type="file" accept="image/jpeg,image/png">
+        </label>
+        <div class="inspection-actions">
+          <button id="analyze-button" class="primary-button" type="button" disabled>حلّل الصورة</button>
+          <span id="selected-file-name" class="help">لم تُختر صورة بعد.</span>
+        </div>
+        <p id="inspection-status" class="inspection-status" role="status" aria-live="polite"></p>
+        <section id="inspection-result" class="inspection-result" aria-live="polite" hidden>
+          <p id="result-sentence" class="result-sentence"></p>
+          <div class="comparison">
+            <figure>
+              <figcaption>الأصلية</figcaption>
+              <img id="original-result" alt="الصورة الأصلية">
+            </figure>
+            <figure>
+              <figcaption>المحلَّلة</figcaption>
+              <img id="annotated-result" alt="الصورة بعد رسم مربعات الحفر">
+            </figure>
+          </div>
+          <div class="inspection-actions">
+            <button id="locate-result-button" class="primary-button" type="button" hidden>حدد موقعها على الخريطة</button>
+          </div>
+          <p class="demo-help">إذا لم تحتوِ الصورة على GPS، فالموقع الذي تختاره يُحفظ للعرض التجريبي، وليس موقع الضرر الحقيقي.</p>
+        </section>
+      </div>
+    </section>
+
+    <section id="performance-view" class="view content-view" role="tabpanel" aria-labelledby="tab-performance" hidden>
+      <div class="content-wrap">
+        <h2>أداء النموذج</h2>
+        <p id="performance-lead" class="performance-lead loading" role="status">جارٍ تحميل نتائج الاختبار…</p>
+        <div id="metric-row" class="metric-row" aria-label="مقاييس أداء النموذج"></div>
+        <section class="confusion-section" aria-labelledby="confusion-title">
+          <h3 id="confusion-title">مصفوفة الالتباس</h3>
+          <div id="confusion-matrix"></div>
+          <p class="matrix-note">الصفوف تنبؤ النموذج، والأعمدة الإجابة الصحيحة.</p>
+          <div class="color-key" aria-label="مفتاح ألوان المصفوفة">
+            <span class="key-item"><span class="key-swatch key-answer" aria-hidden="true"></span>الإجابة الصحيحة</span>
+            <span class="key-item"><span class="key-swatch key-prediction" aria-hidden="true"></span>تنبؤ النموذج</span>
+          </div>
+        </section>
+        <h3 class="examples-heading">أمثلة من المراجعة اليدوية</h3>
+        <div class="examples-grid">
+          <article class="example">
+            <h3>مثال صحيح</h3>
+            <img id="correct-example" alt="مثال صحيح من المراجعة اليدوية" hidden>
+            <p id="correct-unavailable" class="image-unavailable">جارٍ تحميل الصورة…</p>
+            <p id="correct-note"></p>
+          </article>
+          <article class="example">
+            <h3>مثال بخطأ</h3>
+            <img id="incorrect-example" alt="مثال بخطأ من المراجعة اليدوية" hidden>
+            <p id="incorrect-unavailable" class="image-unavailable">جارٍ تحميل الصورة…</p>
+            <p id="incorrect-note"></p>
+          </article>
+          <article class="example">
+            <h3>مثال صعب: img-217</h3>
+            <img id="difficult-example" alt="المثال الصعب img-217" hidden>
+            <p id="difficult-unavailable" class="image-unavailable">جارٍ تحميل الصورة…</p>
+            <p id="difficult-note"></p>
+          </article>
+        </div>
+        <section class="limits">
+          <h3>قيود مختصرة</h3>
+          <p>كل صور البيانات تحتوي على حفر، لذلك لم يُختبر النموذج على طرق سليمة. كما أن مصدر البيانات لا يثبت أنها من الرياض. نقاط العرض يختارها المستخدم ولا تمثل موقع الضرر الحقيقي.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    const $ = (selector) => document.querySelector(selector);
+    const tabButtons = [...document.querySelectorAll('[role="tab"]')];
+    const views = {
+      map: $("#map-view"),
+      inspection: $("#inspection-view"),
+      performance: $("#performance-view"),
+    };
+    const mapStatus = $("#map-status");
+    let map;
+    let damageSource;
+    let latestDamageData = {type: "FeatureCollection", features: []};
+    let selectedInspection = null;
+    let selectedImageType = "annotated";
+    let analyzedInspection = null;
+    let pendingLocationId = null;
+    let savingDemoLocation = false;
+    let selectedFile = null;
+
+    function showTab(name) {
+      for (const button of tabButtons) {
+        const selected = button.id === `tab-${name}`;
+        button.setAttribute("aria-selected", String(selected));
+        button.tabIndex = selected ? 0 : -1;
+      }
+      for (const [viewName, view] of Object.entries(views)) {
+        const active = viewName === name;
+        view.classList.toggle("active", active);
+        view.hidden = !active;
+      }
+      if (name === "map" && map) requestAnimationFrame(() => {
+        map.resize();
+        $("#map").scrollIntoView({block: "start"});
+      });
+      $(`#tab-${name}`).focus({preventScroll: true});
+    }
+
+    for (const button of tabButtons) {
+      button.addEventListener("click", () => showTab(button.id.slice(4)));
+      button.addEventListener("keydown", (event) => {
+        const current = tabButtons.indexOf(button);
+        let next = current;
+        if (event.key === "ArrowLeft") next = (current + 1) % tabButtons.length;
+        else if (event.key === "ArrowRight") next = (current - 1 + tabButtons.length) % tabButtons.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabButtons.length - 1;
+        else return;
+        event.preventDefault();
+        const name = tabButtons[next].id.slice(4);
+        showTab(name);
+      });
+    }
+    $("#empty-inspect-button").addEventListener("click", () => showTab("inspection"));
+
+    async function jsonRequest(url, options) {
+      const cacheBustedUrl = `${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}`;
+      const response = await fetch(cacheBustedUrl, {...options, cache: "no-store"});
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = {};
+      }
+      if (!response.ok) throw new Error(payload.detail || `تعذر إكمال الطلب (${response.status}).`);
+      return payload;
+    }
+
+    function imageUrl(id, type, version) {
+      const url = `/api/inspections/${encodeURIComponent(id)}/image?type=${type}`;
+      return version ? `${url}&v=${encodeURIComponent(version)}` : url;
+    }
+
+    function highestConfidence(detections) {
+      return detections.reduce((highest, item) => Math.max(highest, item.confidence), 0);
+    }
+
+    function formatPercent(value) {
+      return `${(Number(value) * 100).toFixed(1)}%`;
+    }
+
+    function formatConfidence(value) {
+      return `${Math.round(Number(value) * 100)}%`;
+    }
+
+    function formatPotholeCount(count) {
+      const value = Number(count);
+      if (value === 1) return "حفرة واحدة";
+      if (value === 2) return "حفرتان";
+      if (value >= 3 && value <= 10) return `${value} حفر`;
+      if (value === 0) return "0 حفر";
+      return `${value} حفرة`;
+    }
+
+    function renderDetectionConfidences(detections) {
+      const list = $("#detail-detections");
+      list.replaceChildren();
+      for (const [index, detection] of detections.entries()) {
+        const item = document.createElement("li");
+        item.textContent = `حفرة ${index + 1}: ${formatConfidence(detection.confidence)}`;
+        list.append(item);
+      }
+      if (detections.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "لم تُكتشف حفر.";
+        list.append(item);
+      }
+    }
+
+    function showMapList() {
+      selectedInspection = null;
+      $("#map-detail-view").hidden = true;
+      $("#map-list-view").hidden = false;
+    }
+
+    function renderMapList(data) {
+      latestDamageData = data;
+      const features = data.features || [];
+      const demoCount = features.filter((feature) => feature.properties.source === "demo").length;
+      $("#map-summary").textContent = `على الخريطة ${features.length} صورة، منها ${demoCount} تجريبية.`;
+      const list = $("#inspection-list");
+      list.replaceChildren();
+      $("#map-empty").hidden = features.length !== 0;
+      for (const feature of [...features].sort((a, b) => b.properties.created_at.localeCompare(a.properties.created_at))) {
+        const properties = feature.properties;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "map-item";
+        button.setAttribute("aria-label", `عرض صورة فيها ${formatPotholeCount(properties.pothole_count)}`);
+        const thumbnail = document.createElement("img");
+        thumbnail.src = imageUrl(properties.id, "annotated", properties.created_at);
+        thumbnail.alt = "";
+        thumbnail.loading = "lazy";
+        thumbnail.addEventListener("error", () => { thumbnail.alt = "تعذر تحميل الصورة المصغرة"; });
+        const text = document.createElement("span");
+        const title = document.createElement("span");
+        title.className = "item-title";
+        title.textContent = formatPotholeCount(properties.pothole_count);
+        const meta = document.createElement("span");
+        meta.className = "item-meta";
+        meta.textContent = `أعلى ثقة ${formatConfidence(highestConfidence(properties.detections))}${properties.source === "demo" ? " · تجريبي" : ""}`;
+        text.append(title, meta);
+        button.append(thumbnail, text);
+        button.addEventListener("click", () => openInspection(properties, feature.geometry.coordinates));
+        list.append(button);
+      }
+    }
+
+    function openInspection(properties, coordinates) {
+      selectedInspection = properties;
+      selectedImageType = "annotated";
+      $("#map-list-view").hidden = true;
+      $("#map-detail-view").hidden = false;
+      $("#detail-heading").textContent = properties.source === "demo" ? "تفاصيل الصورة · تجريبي" : "تفاصيل الصورة";
+      $("#detail-count").textContent = formatPotholeCount(properties.pothole_count);
+      $("#detail-highest-confidence").textContent = formatConfidence(highestConfidence(properties.detections));
+      $("#detail-date").textContent = new Date(properties.created_at).toLocaleString("ar-SA");
+      $("#detail-source").textContent = properties.source === "demo" ? "موقع تجريبي للعرض" : properties.source === "exif" ? "GPS من الصورة" : "اختيار يدوي";
+      $("#detail-image").src = imageUrl(properties.id, "annotated", properties.created_at);
+      $("#detail-image-error").hidden = true;
+      $("#toggle-detail-image").textContent = "عرض الأصلية";
+      renderDetectionConfidences(properties.detections);
+      if (map && coordinates) map.flyTo({center: coordinates, zoom: Math.max(map.getZoom(), 13)});
+    }
+
+    $("#back-to-list").addEventListener("click", showMapList);
+    $("#toggle-detail-image").addEventListener("click", () => {
+      if (!selectedInspection) return;
+      selectedImageType = selectedImageType === "annotated" ? "original" : "annotated";
+      $("#detail-image").src = imageUrl(
+        selectedInspection.id,
+        selectedImageType,
+        selectedInspection.created_at,
+      );
+      $("#toggle-detail-image").textContent = selectedImageType === "annotated" ? "عرض الأصلية" : "عرض المحلَّلة";
+    });
+    $("#detail-image").addEventListener("error", () => { $("#detail-image-error").hidden = false; });
+    $("#detail-image").addEventListener("load", () => { $("#detail-image-error").hidden = true; });
+
+    async function refreshMap() {
+      const data = await jsonRequest("/api/damages.geojson");
+      renderMapList(data);
+      if (damageSource) damageSource.setData(data);
+    }
+
+    function addDemoMarkerImage() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 52;
+      canvas.height = 52;
+      const context = canvas.getContext("2d");
+      context.scale(2, 2);
+      context.beginPath();
+      context.arc(13, 13, 10.5, 0, Math.PI * 2);
+      context.fillStyle = "#F2B705";
+      context.fill();
+      context.setLineDash([2.5, 2]);
+      context.lineWidth = 2;
+      context.strokeStyle = "#1F2933";
+      context.stroke();
+      map.addImage("demo-dashed-marker", {
+        width: canvas.width,
+        height: canvas.height,
+        data: context.getImageData(0, 0, canvas.width, canvas.height).data,
+      }, {pixelRatio: 2});
+    }
+
+    async function assignDemoLocation(inspectionId, latitude, longitude) {
+      const body = new FormData();
+      body.append("lat", latitude);
+      body.append("lon", longitude);
+      mapStatus.textContent = "جارٍ حفظ الموقع التجريبي…";
+      mapStatus.classList.remove("error");
+      try {
+        const saved = await jsonRequest(`/api/inspections/${encodeURIComponent(inspectionId)}/demo-location`, {method: "POST", body});
+        if (saved.id !== inspectionId || saved.location_status !== "demo") {
+          throw new Error("رد الخادم لا يؤكد حفظ موقع الفحص.");
+        }
+        await refreshMap();
+        const feature = latestDamageData.features.find((item) => item.properties.id === inspectionId);
+        if (!feature) throw new Error("تم استلام الحفظ، لكن لم تُرجع الخريطة نقطة الفحص. أعد المحاولة.");
+        openInspection(feature.properties, feature.geometry.coordinates);
+        mapStatus.textContent = "حُفظت الصورة كموقع تجريبي للعرض.";
+      } catch (error) {
+        mapStatus.textContent = error.message || "تعذر حفظ الموقع التجريبي.";
+        mapStatus.classList.add("error");
+      }
+    }
+
+    async function setupMap(maplibregl) {
+      const [regionData, damageData] = await Promise.all([
+        jsonRequest("/api/region.geojson"),
+        jsonRequest("/api/damages.geojson"),
+      ]);
+      const bounds = [[41.476177, 18.756913], [48.804576, 28.032635]];
+      map = new maplibregl.Map({
+        container: "map",
+        style: "https://tiles.openfreemap.org/styles/bright",
+        center: [46.6753, 24.7136],
+        zoom: 10,
+        maxBounds: bounds,
+        attributionControl: true,
+        keyboard: true,
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-left");
+      map.on("error", () => {
+        mapStatus.textContent = "تعذر تحميل الخريطة أو البلاطات. تحقق من اتصال الإنترنت.";
+        mapStatus.classList.add("error");
+      });
+      map.on("load", () => {
+        const geometry = regionData.features[0].geometry;
+        const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+        const worldRing = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+        const holes = polygons.map((polygon) => polygon[0].slice().reverse());
+        map.addSource("outside-mask", {
+          type: "geojson",
+          data: {type: "Feature", geometry: {type: "Polygon", coordinates: [worldRing, ...holes]}, properties: {}},
+        });
+        map.addLayer({id: "outside-dim", type: "fill", source: "outside-mask", paint: {"fill-color": "#1F2933", "fill-opacity": 0.2}});
+        map.addSource("riyadh-boundary", {type: "geojson", data: regionData});
+        map.addLayer({id: "riyadh-outline", type: "line", source: "riyadh-boundary", paint: {"line-color": "#1F2933", "line-width": 1.25}});
+        renderMapList(damageData);
+        map.addSource("damages", {type: "geojson", data: damageData, cluster: true, clusterMaxZoom: 15, clusterRadius: 48});
+        damageSource = map.getSource("damages");
+        addDemoMarkerImage();
+        map.addLayer({
+          id: "damage-clusters",
+          type: "circle",
+          source: "damages",
+          filter: ["has", "point_count"],
+          paint: {"circle-color": "#D92D20", "circle-radius": ["step", ["get", "point_count"], 18, 10, 23, 30, 29], "circle-stroke-color": "#F7F7F4", "circle-stroke-width": 2},
+        });
+        map.addLayer({
+          id: "cluster-count",
+          type: "symbol",
+          source: "damages",
+          filter: ["has", "point_count"],
+          layout: {"text-field": ["to-string", ["get", "point_count"]], "text-size": 13},
+          paint: {"text-color": "#FFFFFF"},
+        });
+        map.addLayer({
+          id: "damage-points",
+          type: "circle",
+          source: "damages",
+          filter: ["all", ["!", ["has", "point_count"]], ["!=", ["get", "source"], "demo"]],
+          paint: {"circle-color": "#F2B705", "circle-radius": 13, "circle-stroke-color": "#1F2933", "circle-stroke-width": 1},
+        });
+        map.addLayer({
+          id: "demo-points",
+          type: "symbol",
+          source: "damages",
+          filter: ["all", ["!", ["has", "point_count"]], ["==", ["get", "source"], "demo"]],
+          layout: {"icon-image": "demo-dashed-marker", "icon-allow-overlap": true, "icon-ignore-placement": true},
+        });
+        for (const [id, filter, color] of [
+          ["damage-count", ["all", ["!", ["has", "point_count"]], ["!=", ["get", "source"], "demo"]], "#1F2933"],
+          ["demo-count", ["all", ["!", ["has", "point_count"]], ["==", ["get", "source"], "demo"]], "#1F2933"],
+        ]) {
+          map.addLayer({
+            id,
+            type: "symbol",
+            source: "damages",
+            filter,
+            layout: {"text-field": ["to-string", ["get", "pothole_count"]], "text-size": 10, "text-allow-overlap": true},
+            paint: {"text-color": color},
+          });
+        }
+        for (const layer of map.getStyle().layers) {
+          if (layer.type === "symbol" && /shield/i.test(layer.id) && layer.layout?.["text-field"]) {
+            map.setLayoutProperty(layer.id, "text-field", ["coalesce", ["get", "ref"], ""]);
+          }
+        }
+        for (const layer of ["damage-clusters", "damage-points", "demo-points"]) {
+          map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
+          map.on("mouseleave", layer, () => { if (!pendingLocationId) map.getCanvas().style.cursor = ""; });
+        }
+        map.on("click", (event) => {
+          if (!pendingLocationId || savingDemoLocation) return;
+          const inspectionId = pendingLocationId;
+          savingDemoLocation = true;
+          void assignDemoLocation(inspectionId, event.lngLat.lat, event.lngLat.lng).finally(() => {
+            if (pendingLocationId === inspectionId) pendingLocationId = null;
+            savingDemoLocation = false;
+            map.getCanvas().style.cursor = "";
+          });
+        });
+        map.on("click", "damage-clusters", async (event) => {
+          if (pendingLocationId) return;
+          const feature = event.features[0];
+          const source = map.getSource("damages");
+          const leaves = await new Promise((resolve, reject) => {
+            source.getClusterLeaves(feature.properties.cluster_id, Number(feature.properties.point_count), 0, (error, result) => error ? reject(error) : resolve(result));
+          });
+          const first = leaves[0]?.geometry.coordinates;
+          const allSame = first && leaves.every((item) => item.geometry.coordinates[0] === first[0] && item.geometry.coordinates[1] === first[1]);
+          const zoom = await new Promise((resolve) => {
+            source.getClusterExpansionZoom(feature.properties.cluster_id, (error, result) => resolve(error ? map.getMaxZoom() : result));
+          });
+          if (allSame || zoom <= map.getZoom()) showCoincidentFeatures(leaves);
+          else map.easeTo({center: feature.geometry.coordinates, zoom});
+        });
+        for (const layer of ["damage-points", "demo-points"]) {
+          map.on("click", layer, (event) => {
+            if (pendingLocationId) return;
+            const features = map.queryRenderedFeatures(event.point, {layers: ["damage-points", "demo-points"]});
+            if (features.length > 1) showCoincidentFeatures(features);
+            else openInspection(event.features[0].properties, event.features[0].geometry.coordinates);
+          });
+        }
+        if (pendingLocationId) {
+          map.getCanvas().style.cursor = "crosshair";
+          mapStatus.textContent = "انقر نقطة داخل منطقة الرياض لحفظها كموقع تجريبي للعرض.";
+        } else {
+          mapStatus.textContent = "الخريطة جاهزة.";
+        }
+        mapStatus.classList.remove("error");
+      });
+    }
+
+    function showCoincidentFeatures(features) {
+      if (features.length === 1) {
+        openInspection(features[0].properties, features[0].geometry.coordinates);
+        return;
+      }
+      $("#map-list-view").hidden = true;
+      $("#map-detail-view").hidden = false;
+      $("#detail-heading").textContent = "اختر صورة من الموقع";
+      $("#detail-image").removeAttribute("src");
+      $("#detail-image-error").hidden = true;
+      $("#detail-count").textContent = "—";
+      $("#detail-highest-confidence").textContent = "—";
+      $("#detail-date").textContent = "—";
+      $("#detail-source").textContent = "عدة صور في الموقع";
+      $("#detail-detections").replaceChildren();
+      const list = document.createElement("ul");
+      list.className = "confidence-list";
+      for (const feature of features) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "text-button";
+        button.textContent = `${formatPotholeCount(feature.properties.pothole_count)} · ${new Date(feature.properties.created_at).toLocaleDateString("ar-SA")}`;
+        button.addEventListener("click", () => openInspection(feature.properties, feature.geometry.coordinates));
+        item.append(button);
+        list.append(item);
+      }
+      $("#detail-detections").append(list);
+    }
+
+    function setInspectionStatus(message, isError = false) {
+      const status = $("#inspection-status");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function chooseFile(file) {
+      if (!file) return;
+      selectedFile = null;
+      analyzedInspection = null;
+      $("#analyze-button").disabled = true;
+      $("#inspection-result").hidden = true;
+      $("#locate-result-button").hidden = true;
+      if (!["image/jpeg", "image/png"].includes(file.type)) {
+        $("#selected-file-name").textContent = "لم تُختر صورة صالحة.";
+        setInspectionStatus("اختر صورة JPG أو PNG.", true);
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        $("#selected-file-name").textContent = "لم تُختر صورة صالحة.";
+        setInspectionStatus("حجم الصورة يتجاوز 10 MB.", true);
+        return;
+      }
+      selectedFile = file;
+      $("#selected-file-name").textContent = file.name;
+      $("#drop-title").textContent = "الصورة جاهزة للتحليل";
+      $("#drop-help").textContent = "يمكنك اختيار صورة أخرى بالسحب أو الضغط هنا.";
+      $("#analyze-button").disabled = false;
+      $("#inspection-result").hidden = true;
+      $("#locate-result-button").hidden = true;
+      setInspectionStatus("");
+    }
+    const dropZone = $("#drop-zone");
+    $("#image-file").addEventListener("change", (event) => chooseFile(event.target.files[0]));
+    dropZone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        $("#image-file").click();
+      }
+    });
+    for (const type of ["dragenter", "dragover"]) {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+      });
+    }
+    for (const type of ["dragleave", "drop"]) {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+      });
+    }
+    dropZone.addEventListener("drop", (event) => chooseFile(event.dataTransfer.files[0]));
+
+    $("#analyze-button").addEventListener("click", async () => {
+      if (!selectedFile) return;
+      const body = new FormData();
+      body.append("image", selectedFile);
+      body.append("source", "auto");
+      $("#analyze-button").disabled = true;
+      setInspectionStatus("جارٍ تحليل الصورة…");
+      try {
+        const result = await jsonRequest("/api/inspections", {method: "POST", body});
+        analyzedInspection = result;
+        $("#original-result").src = imageUrl(result.id, "original");
+        $("#annotated-result").src = imageUrl(result.id, "annotated");
+        const count = result.detections.length;
+        $("#result-sentence").textContent = count === 0 ? "لم تُكتشف حفر." : `اكتُشفت ${formatPotholeCount(count)}.`;
+        $("#inspection-result").hidden = false;
+        $("#locate-result-button").hidden = count === 0;
+        $("#locate-result-button").textContent = result.within_riyadh ? "عرض موقعها على الخريطة" : "حدد موقعها على الخريطة";
+        setInspectionStatus(count === 0 ? `${result.message} لن تُضاف إلى خريطة الأضرار.` : result.message);
+      } catch (error) {
+        setInspectionStatus(error.message || "تعذر تحليل الصورة.", true);
+      } finally {
+        $("#analyze-button").disabled = false;
+      }
+    });
+
+    $("#locate-result-button").addEventListener("click", async () => {
+      if (!analyzedInspection) return;
+      showTab("map");
+      if (analyzedInspection.within_riyadh) {
+        try {
+          await refreshMap();
+          const feature = latestDamageData.features.find((item) => item.properties.id === analyzedInspection.id);
+          if (feature) openInspection(feature.properties, feature.geometry.coordinates);
+        } catch (error) {
+          mapStatus.textContent = error.message || "تعذر تحميل موقع الصورة.";
+          mapStatus.classList.add("error");
+        }
+        return;
+      }
+      pendingLocationId = analyzedInspection.id;
+      if (!map || !damageSource) {
+        mapStatus.textContent = "الخريطة قيد التحميل. سيظهر اختيار الموقع عند جاهزيتها.";
+        mapStatus.classList.remove("error");
+        return;
+      }
+      map.getCanvas().style.cursor = "crosshair";
+      mapStatus.textContent = "انقر نقطة داخل منطقة الرياض لحفظها كموقع تجريبي للعرض.";
+      mapStatus.classList.remove("error");
+    });
+
+    function loadMetricRow(metrics) {
+      const metricDefinitions = [
+        ["Precision", metrics.precision, "من توقعات الحفر، كم منها كان صحيحًا."],
+        ["Recall", metrics.recall, "من الحفر الحقيقية، كم حفرة اكتشفها النموذج."],
+        ["F1", metrics.f1, "موازنة بين Precision وRecall."],
+        ["mAP@50", metrics.map50, "متوسط دقة الصناديق عند IoU لا يقل عن 0.5."],
+      ];
+      const row = $("#metric-row");
+      row.replaceChildren();
+      for (const [name, value, explanation] of metricDefinitions) {
+        const article = document.createElement("article");
+        article.className = "metric";
+        const title = document.createElement("h3");
+        title.textContent = name;
+        const score = document.createElement("strong");
+        score.textContent = formatPercent(value);
+        const note = document.createElement("p");
+        note.textContent = explanation;
+        article.append(title, score, note);
+        row.append(article);
+      }
+    }
+
+    function renderConfusionMatrix(metrics) {
+      const labels = metrics.confusion_matrix_labels;
+      const values = metrics.confusion_matrix;
+      if (!Array.isArray(labels) || !Array.isArray(values)) {
+        throw new Error("مصفوفة الالتباس غير متاحة في metrics.json.");
+      }
+      const table = document.createElement("table");
+      table.className = "confusion-table";
+      const head = document.createElement("thead");
+      const heading = document.createElement("tr");
+      const corner = document.createElement("th");
+      corner.scope = "col";
+      corner.textContent = "تنبؤ النموذج";
+      heading.append(corner);
+      for (const label of labels) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        heading.append(cell);
+      }
+      head.append(heading);
+      const body = document.createElement("tbody");
+      for (const [index, row] of values.entries()) {
+        const tableRow = document.createElement("tr");
+        const rowHeading = document.createElement("th");
+        rowHeading.scope = "row";
+        rowHeading.textContent = labels[index];
+        tableRow.append(rowHeading);
+        for (const value of row) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          tableRow.append(cell);
+        }
+        body.append(tableRow);
+      }
+      table.append(head, body);
+      $("#confusion-matrix").replaceChildren(table);
+    }
+
+    async function loadPerformance() {
+      const data = await jsonRequest("/api/metrics");
+      const truePositives = data.test_metrics.confusion_matrix[0][0];
+      $("#performance-lead").textContent = `اكتشف ${formatPotholeCount(truePositives)} من ${formatPotholeCount(data.test_split.ground_truth_boxes)} في ${data.test_split.images} صورة لم يرها من قبل.`;
+      $("#performance-lead").classList.remove("loading");
+      loadMetricRow(data.test_metrics);
+      renderConfusionMatrix(data.test_metrics);
+    }
+
+    function setExampleUnavailable(kind, message = "الصورة غير متاحة") {
+      const image = $(`#${kind}-example`);
+      image.hidden = true;
+      $(`#${kind}-unavailable`).textContent = message;
+      $(`#${kind}-unavailable`).hidden = false;
+    }
+
+    async function loadExamples() {
+      const kinds = ["correct", "incorrect", "difficult"];
+      let examples;
+      try {
+        examples = await jsonRequest("/api/examples");
+      } catch {
+        for (const kind of kinds) setExampleUnavailable(kind);
+        return;
+      }
+      for (const kind of kinds) {
+        const entry = examples?.[kind];
+        const example = typeof entry === "string" ? {url: entry, review_note: ""} : entry;
+        if (!example || typeof example.url !== "string" || !example.url.startsWith("/") || example.url.includes("\\")) {
+          setExampleUnavailable(kind);
+          continue;
+        }
+        const image = $(`#${kind}-example`);
+        const placeholder = $(`#${kind}-unavailable`);
+        $(`#${kind}-note`).textContent = example.review_note || "لا توجد ملاحظة مسجلة.";
+        placeholder.textContent = "جارٍ تحميل الصورة…";
+        placeholder.hidden = false;
+        image.hidden = true;
+        image.onload = () => {
+          image.hidden = false;
+          placeholder.hidden = true;
+        };
+        image.onerror = () => setExampleUnavailable(kind);
+        image.src = example.url;
+      }
+    }
+
+    async function start() {
+      try {
+        const maplibregl = await import("https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.mjs");
+        await setupMap(maplibregl);
+      } catch {
+        mapStatus.textContent = "تعذر تحميل الخريطة. تحقق من اتصال الإنترنت؛ تبقى بيانات الفحوصات متاحة.";
+        mapStatus.classList.add("error");
+      }
+      void loadExamples();
+      try {
+        await loadPerformance();
+      } catch (error) {
+        $("#performance-lead").textContent = error.message || "تعذر تحميل نتائج الاختبار.";
+        $("#performance-lead").classList.add("loading");
+      }
+    }
+    void start();
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "correct": [
+    {
+      "image": "data/potholes/test/images/img-410_jpg.rf.5f10f2bbde7900b5348aeaed6116b901.jpg",
+      "preview": "results/examples/correct/manual_05_img-410_jpg.rf.5f10f2bbde7900b5348aeaed6116b901.jpg",
+      "review_note": "صحيحة: المربع على الحفرة رغم وجود مخلفات داخلها."
+    },
+    {
+      "image": "data/potholes/test/images/img-238_jpg.rf.f146df7999e374dbeaba65f92c518159.jpg",
+      "preview": "results/examples/correct/manual_07_img-238_jpg.rf.f146df7999e374dbeaba65f92c518159.jpg",
+      "review_note": "صحيحة: المربع على الحفرة."
+    },
+    {
+      "image": "data/potholes/test/images/img-146_jpg.rf.61be25b3053a51f622a244980545df2b.jpg",
+      "preview": "results/examples/correct/manual_09_img-146_jpg.rf.61be25b3053a51f622a244980545df2b.jpg",
+      "review_note": "صحيحة: المربع على الحفرة رغم الظل."
+    }
+  ],
+  "incorrect": [
+    {
+      "image": "data/potholes/test/images/img-486_jpg.rf.7469bae9d18a0cf9dd690fbbcde56298.jpg",
+      "preview": "results/examples/incorrect/manual_01_img-486_jpg.rf.7469bae9d18a0cf9dd690fbbcde56298.jpg",
+      "review_note": "خطأ جزئي: اكتشف 5 من 6، وفاتته حفرة موحلة في اليسار لونها قريب من الطريق حولها."
+    },
+    {
+      "image": "data/potholes/test/images/img-179_jpg.rf.8632eb0d9b75fefe144829e67b75015a.jpg",
+      "preview": "results/examples/incorrect/manual_02_img-179_jpg.rf.8632eb0d9b75fefe144829e67b75015a.jpg",
+      "review_note": "خطأ جزئي: اكتشف 3 من 5؛ في الحفرة اليسرى غطى جزءها السفلي فقط، وفاتته حفرة ضيقة ملاصقة للحفرة الكبيرة."
+    }
+  ],
+  "difficult": [
+    {
+      "image": "data/potholes/test/images/img-217_jpg.rf.20e267cdb167c43140e67ec9f5328040.jpg",
+      "preview": "results/examples/difficult/manual_06_img-217_jpg.rf.20e267cdb167c43140e67ec9f5328040.jpg",
+      "review_note": "مثال صعب: اكتشف حفرة واحدة، وحسب التراب على حافة الطريق حفرة، وفاتته حفرة ضحلة لونها قريب من الأسفلت."
+    }
+  ]
+}

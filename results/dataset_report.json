@@ -1,0 +1,72 @@
+{
+  "source": "../../Pothole.v1-raw.yolo26",
+  "prepared_dataset": "data/potholes",
+  "created_at_utc": "2026-12-29T21:18:55.912340+00:00",
+  "classes": [
+    "pothole"
+  ],
+  "review": {
+    "sample_size": 30,
+    "errors": null,
+    "error_rate": null,
+    "status": "reviewed; 3 questionable annotations recorded; labels unchanged",
+    "questionable_annotations": [
+      {
+        "image": "img-421",
+        "observation": "The box covers only part of the pothole; a possible pothole has no box."
+      },
+      {
+        "image": "img-654",
+        "observation": "Two boxes appear to mark the same pothole."
+      },
+      {
+        "image": "img-77",
+        "observation": "A large box covers the road edge and soil."
+      }
+    ],
+    "label_changes_made": 0
+  },
+  "duplicate_check": {
+    "method": "SHA-256 exact comparison and 64-bit pHash across different splits",
+    "phash_hamming_threshold": 8,
+    "cross_split_duplicate_pairs": 0,
+    "cross_split_duplicate_groups": [],
+    "moved_to_train_by_original_split": {
+      "train": 0,
+      "valid": 0,
+      "test": 0
+    },
+    "source_preserved": true
+  },
+  "data_cleaning": {
+    "corrupt_images_excluded": [],
+    "invalid_boxes_removed": [
+      {
+        "split": "test",
+        "image": "img-415_jpg.rf.2285ec32b9bdc584221e193dc135e3fd.jpg",
+        "label": "img-415_jpg.rf.2285ec32b9bdc584221e193dc135e3fd.txt",
+        "line": 3,
+        "reason": "zero or negative box area"
+      }
+    ],
+    "missing_label_files": [],
+    "orphan_label_files": []
+  },
+  "splits": {
+    "train": {
+      "images": 465,
+      "boxes": 1256,
+      "images_without_potholes": 0
+    },
+    "valid": {
+      "images": 133,
+      "boxes": 330,
+      "images_without_potholes": 0
+    },
+    "test": {
+      "images": 67,
+      "boxes": 153,
+      "images_without_potholes": 0
+    }
+  }
+}
